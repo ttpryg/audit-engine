@@ -29,7 +29,7 @@ class MemoryAuditStorageTest extends TestCase
         $second = $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 2, 10));
 
         $this->assertIsString($auditLog->getId());
-        $this->assertMatchesRegularExpression(self::DEFAULT_ID_PATTERN, (string) $auditLog->getId());
+        $this->assertMatchesRegularExpression(self::DEFAULT_ID_PATTERN, $auditLog->getId());
         $this->assertMatchesRegularExpression(self::DEFAULT_ID_PATTERN, (string) $second->getId());
         $this->assertNotSame($auditLog->getId(), $second->getId());
     }
@@ -38,8 +38,8 @@ class MemoryAuditStorageTest extends TestCase
     public function test_save_uses_custom_id_prefix(): void
     {
         $customStorage = new MemoryAuditStorage('log_');
-        $custom = $customStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
-        $this->assertMatchesRegularExpression('/^log_[0-9A-HJKMNP-TV-Z]{26}$/', (string) $custom->getId());
+        $auditLog = $customStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
+        $this->assertMatchesRegularExpression('/^log_[0-9A-HJKMNP-TV-Z]{26}$/', (string) $auditLog->getId());
 
         $pureStorage = new MemoryAuditStorage('');
         $pure = $pureStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
@@ -49,10 +49,10 @@ class MemoryAuditStorageTest extends TestCase
     // NEGATIVE CASE: Prefix longer than 4 characters is rejected
     public function test_save_rejects_prefix_longer_than_four_characters(): void
     {
-        $storage = new MemoryAuditStorage('abcde');
+        $memoryAuditStorage = new MemoryAuditStorage('abcde');
 
         $this->expectException(AuditEngineException::class);
-        $storage->save($this->makeLog('UserRegistered', 'user', 1, 10));
+        $memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
     }
 
     // POSITIVE CASE: Saving a log that already has an ID keeps it untouched

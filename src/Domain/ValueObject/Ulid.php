@@ -26,7 +26,7 @@ final class Ulid
             );
         }
 
-        $timestampMs = (int) floor(microtime(true) * 1000);
+        $timestampMs = (int) floor(microtime(as_float: true) * 1000);
 
         // 6-byte big-endian timestamp (48 bits) + 10 random bytes (80 bits).
         $bytes = substr(pack('J', $timestampMs), 2, 6).random_bytes(10);

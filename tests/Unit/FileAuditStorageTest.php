@@ -46,7 +46,7 @@ class FileAuditStorageTest extends TestCase
 
         $saved = $this->fileAuditStorage->save($auditLog);
         $this->assertIsString($saved->getId());
-        $this->assertMatchesRegularExpression('/^aud_[0-9A-HJKMNP-TV-Z]{26}$/', (string) $saved->getId());
+        $this->assertMatchesRegularExpression('/^aud_[0-9A-HJKMNP-TV-Z]{26}$/', $saved->getId());
 
         $found = $this->fileAuditStorage->findById($saved->getId());
         $this->assertNotNull($found);
