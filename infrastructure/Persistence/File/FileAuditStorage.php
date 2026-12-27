@@ -7,12 +7,13 @@ namespace Ttpryg\AuditEngine\Infrastructure\Persistence\File;
 use DateTimeImmutable;
 use Ttpryg\AuditEngine\Domain\Entity\AuditLog;
 use Ttpryg\AuditEngine\Domain\Repository\AuditRepositoryInterface;
+use Ttpryg\AuditEngine\Domain\ValueObject\Ulid;
 
 class FileAuditStorage implements AuditRepositoryInterface
 {
     private readonly string $storagePath;
 
-    public function __construct(?string $storagePath = null)
+    public function __construct(?string $storagePath = null, private readonly string $idPrefix = AuditLog::DEFAULT_ID_PREFIX)
     {
         $this->storagePath = rtrim($storagePath ?? sys_get_temp_dir().'/audit_engine_logs', '/');
         if (! is_dir($this->storagePath)) {
@@ -23,7 +24,7 @@ class FileAuditStorage implements AuditRepositoryInterface
     public function save(AuditLog $auditLog): AuditLog
     {
         if ($auditLog->getId() === null) {
-            $auditLog->setId(uniqid('audit_', more_entropy: true));
+            $auditLog->setId(Ulid::generate($this->idPrefix));
         }
 
         $filename = $this->storagePath.'/log_'.date('Y-m-d').'.jsonl';

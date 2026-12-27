@@ -6,6 +6,7 @@ namespace Ttpryg\AuditEngine\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Ttpryg\AuditEngine\Domain\Entity\AuditLog;
+use Ttpryg\AuditEngine\Domain\Exception\AuditEngineException;
 use Ttpryg\AuditEngine\Infrastructure\Persistence\InMemory\MemoryAuditStorage;
 
 class MemoryAuditStorageTest extends TestCase
@@ -17,29 +18,60 @@ class MemoryAuditStorageTest extends TestCase
         $this->memoryAuditStorage = new MemoryAuditStorage;
     }
 
-    // POSITIVE CASE: Saving logs without an ID assigns incremental IDs
-    public function test_save_assigns_incremental_ids(): void
+    private const ULID_PATTERN = '/^[0-9A-HJKMNP-TV-Z]{26}$/';
+
+    private const DEFAULT_ID_PATTERN = '/^aud_[0-9A-HJKMNP-TV-Z]{26}$/';
+
+    // POSITIVE CASE: Saving logs without an ID assigns unique prefixed ULID IDs
+    public function test_save_assigns_ulid_ids(): void
     {
         $auditLog = $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
         $second = $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 2, 10));
 
-        $this->assertSame(1, $auditLog->getId());
-        $this->assertSame(2, $second->getId());
+        $this->assertIsString($auditLog->getId());
+        $this->assertMatchesRegularExpression(self::DEFAULT_ID_PATTERN, $auditLog->getId());
+        $this->assertMatchesRegularExpression(self::DEFAULT_ID_PATTERN, (string) $second->getId());
+        $this->assertNotSame($auditLog->getId(), $second->getId());
+    }
+
+    // POSITIVE CASE: The ID prefix can be customized or removed
+    public function test_save_uses_custom_id_prefix(): void
+    {
+        $customStorage = new MemoryAuditStorage('log_');
+        $auditLog = $customStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
+        $this->assertMatchesRegularExpression('/^log_[0-9A-HJKMNP-TV-Z]{26}$/', (string) $auditLog->getId());
+
+        $pureStorage = new MemoryAuditStorage('');
+        $pure = $pureStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
+        $this->assertMatchesRegularExpression(self::ULID_PATTERN, (string) $pure->getId());
+    }
+
+    // NEGATIVE CASE: Prefix longer than 4 characters is rejected
+    public function test_save_rejects_prefix_longer_than_four_characters(): void
+    {
+        $memoryAuditStorage = new MemoryAuditStorage('abcde');
+
+        $this->expectException(AuditEngineException::class);
+        $memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 1, 10));
     }
 
     // POSITIVE CASE: Saving a log that already has an ID keeps it untouched
     public function test_save_keeps_existing_id(): void
     {
-        $auditLog = $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 1, 10, 99));
+        $existingId = 'aud_01ARZ3NDEKTSV4RRFFQ69G5FAV';
+        $auditLog = $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 1, 10, $existingId));
 
-        $this->assertSame(99, $auditLog->getId());
-        $this->assertSame(1, $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 2, 10))->getId());
+        $this->assertSame($existingId, $auditLog->getId());
+        $this->assertMatchesRegularExpression(
+            self::DEFAULT_ID_PATTERN,
+            (string) $this->memoryAuditStorage->save($this->makeLog('UserRegistered', 'user', 2, 10))->getId()
+        );
     }
 
     // NEGATIVE CASE: Unknown ID returns null
     public function test_find_by_id_returns_null_for_missing_log(): void
     {
-        $this->assertNull($this->memoryAuditStorage->findById(123));
+        $this->assertNull($this->memoryAuditStorage->findById('01ARZ3NDEKTSV4RRFFQ69G5FZZ'));
     }
 
     // POSITIVE CASE: findByEntity filters by entity and normalizes the entity type

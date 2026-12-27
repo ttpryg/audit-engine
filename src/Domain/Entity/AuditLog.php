@@ -9,6 +9,8 @@ use DateTimeInterface;
 
 class AuditLog implements AuditLogInterface
 {
+    public const DEFAULT_ID_PREFIX = 'aud_';
+
     private readonly string $entityType;
 
     private readonly DateTimeInterface $createdAt;
