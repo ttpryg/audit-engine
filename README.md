@@ -4,7 +4,7 @@
 
 ## 🌟 Key Features
 
-- **Framework Agnostic**: Compatible with any PHP 8.1+ project (Vanilla PHP, Slim 4, Laravel, Symfony, CodeIgniter).
+- **Framework Agnostic**: Compatible with any PHP 8.2+ project (Vanilla PHP, Slim 4, Laravel, Symfony, CodeIgniter).
 - **Multiple Storage Drivers**:
   - `PdoAuditStorage`: Relational database via PDO (MySQL, MariaDB, SQLite).
   - `FileAuditStorage`: Structured `.jsonl` audit log files (`storage/logs/`).
