@@ -6,6 +6,7 @@ namespace Ttpryg\AuditEngine\Infrastructure\Persistence\InMemory;
 
 use Ttpryg\AuditEngine\Domain\Entity\AuditLog;
 use Ttpryg\AuditEngine\Domain\Repository\AuditRepositoryInterface;
+use Ttpryg\AuditEngine\Domain\ValueObject\Ulid;
 
 class MemoryAuditStorage implements AuditRepositoryInterface
 {
@@ -14,14 +15,16 @@ class MemoryAuditStorage implements AuditRepositoryInterface
      */
     private array $logs = [];
 
-    private int $autoIncrement = 1;
+    public function __construct(private readonly string $idPrefix = AuditLog::DEFAULT_ID_PREFIX) {}
 
     public function save(AuditLog $auditLog): AuditLog
     {
-        if ($auditLog->getId() === null) {
-            $auditLog->setId($this->autoIncrement++);
+        $id = $auditLog->getId();
+        if ($id === null) {
+            $id = Ulid::generate($this->idPrefix);
+            $auditLog->setId($id);
         }
-        $this->logs[$auditLog->getId()] = $auditLog;
+        $this->logs[$id] = $auditLog;
 
         return $auditLog;
     }

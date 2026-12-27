@@ -52,23 +52,15 @@ return new class extends Migration
 
     private function createTableStatement(PDO $pdo): string
     {
-        $idColumn = $this->isMysql($pdo)
-            ? 'id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY'
-            : 'id INTEGER PRIMARY KEY AUTOINCREMENT';
-
-        $actorColumn = $this->isMysql($pdo)
-            ? 'actor_id BIGINT UNSIGNED NULL'
-            : 'actor_id INTEGER NULL';
-
         $jsonType = $this->isMysql($pdo) ? 'JSON' : 'TEXT';
 
         return sprintf(
             'CREATE TABLE IF NOT EXISTS %s (
-                %s,
+                id VARCHAR(30) NOT NULL PRIMARY KEY,
                 event_name VARCHAR(100) NOT NULL,
                 entity_type VARCHAR(50) NOT NULL,
                 entity_id VARCHAR(100) NOT NULL,
-                %s,
+                actor_id VARCHAR(100) NULL,
                 old_values %s NULL,
                 new_values %s NULL,
                 ip_address VARCHAR(45) NULL,
@@ -76,8 +68,6 @@ return new class extends Migration
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )',
             self::TABLE,
-            $idColumn,
-            $actorColumn,
             $jsonType,
             $jsonType
         );

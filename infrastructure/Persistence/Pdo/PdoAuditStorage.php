@@ -6,22 +6,31 @@ namespace Ttpryg\AuditEngine\Infrastructure\Persistence\Pdo;
 
 use DateTimeImmutable;
 use PDO;
-use RuntimeException;
 use Ttpryg\AuditEngine\Domain\Entity\AuditLog;
 use Ttpryg\AuditEngine\Domain\Repository\AuditRepositoryInterface;
+use Ttpryg\AuditEngine\Domain\ValueObject\Ulid;
 
 class PdoAuditStorage implements AuditRepositoryInterface
 {
-    public function __construct(private readonly PDO $pdo, private readonly string $table = 'audit_logs') {}
+    public function __construct(
+        private readonly PDO $pdo,
+        private readonly string $table = 'audit_logs',
+        private readonly string $idPrefix = AuditLog::DEFAULT_ID_PREFIX
+    ) {}
 
     public function save(AuditLog $auditLog): AuditLog
     {
+        if ($auditLog->getId() === null) {
+            $auditLog->setId(Ulid::generate($this->idPrefix));
+        }
+
         $sql = "INSERT INTO {$this->table} 
-                (event_name, entity_type, entity_id, actor_id, old_values, new_values, ip_address, user_agent, created_at) 
-                VALUES (:event_name, :entity_type, :entity_id, :actor_id, :old_values, :new_values, :ip_address, :user_agent, :created_at)";
+                (id, event_name, entity_type, entity_id, actor_id, old_values, new_values, ip_address, user_agent, created_at) 
+                VALUES (:id, :event_name, :entity_type, :entity_id, :actor_id, :old_values, :new_values, :ip_address, :user_agent, :created_at)";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
+            'id' => $auditLog->getId(),
             'event_name' => $auditLog->getEventName(),
             'entity_type' => $auditLog->getEntityType(),
             'entity_id' => $auditLog->getEntityId(),
@@ -32,13 +41,6 @@ class PdoAuditStorage implements AuditRepositoryInterface
             'user_agent' => $auditLog->getUserAgent(),
             'created_at' => $auditLog->getCreatedAt()?->format('Y-m-d H:i:s'),
         ]);
-
-        $id = $this->pdo->lastInsertId();
-        if ($id === false) {
-            throw new RuntimeException('Unable to retrieve the inserted audit log ID.');
-        }
-
-        $auditLog->setId($id);
 
         return $auditLog;
     }

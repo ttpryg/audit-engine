@@ -42,7 +42,8 @@ class PdoAuditStorageTest extends TestCase
         );
 
         $saved = $this->pdoAuditStorage->save($auditLog);
-        $this->assertNotNull($saved->getId());
+        $this->assertIsString($saved->getId());
+        $this->assertMatchesRegularExpression('/^aud_[0-9A-HJKMNP-TV-Z]{26}$/', (string) $saved->getId());
 
         $found = $this->pdoAuditStorage->findById($saved->getId());
         $this->assertNotNull($found);
