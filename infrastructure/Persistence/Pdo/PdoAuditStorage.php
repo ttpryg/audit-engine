@@ -132,25 +132,7 @@ class PdoAuditStorage implements AuditRepositoryInterface
      */
     public function search(array $criteria = [], int $limit = 50, int $offset = 0): array
     {
-        $where = [];
-        $params = [];
-
-        if (isset($criteria['entity_type'])) {
-            $where[] = 'entity_type = :entity_type';
-            $params['entity_type'] = strtolower($criteria['entity_type']);
-        }
-
-        if (isset($criteria['event_name'])) {
-            $where[] = 'event_name = :event_name';
-            $params['event_name'] = $criteria['event_name'];
-        }
-
-        if (isset($criteria['actor_id'])) {
-            $where[] = 'actor_id = :actor_id';
-            $params['actor_id'] = $criteria['actor_id'];
-        }
-
-        $whereSql = $where !== [] ? 'WHERE '.implode(' AND ', $where) : '';
+        [$whereSql, $params] = $this->buildSearchWhere($criteria);
         $sql = "SELECT * FROM {$this->table} {$whereSql} ORDER BY id DESC LIMIT :limit OFFSET :offset";
 
         $stmt = $this->pdo->prepare($sql);
@@ -167,6 +149,52 @@ class PdoAuditStorage implements AuditRepositoryInterface
         }
 
         return $results;
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     */
+    public function count(array $criteria = []): int
+    {
+        [$whereSql, $params] = $this->buildSearchWhere($criteria);
+        $sql = "SELECT COUNT(*) FROM {$this->table} {$whereSql}";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildSearchWhere(array $criteria): array
+    {
+        $where = [];
+        $params = [];
+
+        if (isset($criteria['entity_type'])) {
+            $where[] = 'entity_type = :entity_type';
+            $params['entity_type'] = strtolower((string) $criteria['entity_type']);
+        }
+
+        if (isset($criteria['entity_id'])) {
+            $where[] = 'entity_id = :entity_id';
+            $params['entity_id'] = (string) $criteria['entity_id'];
+        }
+
+        if (isset($criteria['event_name'])) {
+            $where[] = 'event_name = :event_name';
+            $params['event_name'] = $criteria['event_name'];
+        }
+
+        if (isset($criteria['actor_id'])) {
+            $where[] = 'actor_id = :actor_id';
+            $params['actor_id'] = $criteria['actor_id'];
+        }
+
+        return [$where !== [] ? 'WHERE '.implode(' AND ', $where) : '', $params];
     }
 
     /**

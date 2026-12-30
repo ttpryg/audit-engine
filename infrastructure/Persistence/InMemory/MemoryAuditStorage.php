@@ -70,8 +70,28 @@ class MemoryAuditStorage implements AuditRepositoryInterface
      */
     public function search(array $criteria = [], int $limit = 50, int $offset = 0): array
     {
-        $filtered = array_filter($this->logs, function (AuditLog $auditLog) use ($criteria): bool {
-            if (isset($criteria['entity_type']) && $auditLog->getEntityType() !== strtolower($criteria['entity_type'])) {
+        return array_slice($this->filterByCriteria($criteria), $offset, $limit);
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     */
+    public function count(array $criteria = []): int
+    {
+        return count($this->filterByCriteria($criteria));
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     * @return array<int, AuditLog>
+     */
+    private function filterByCriteria(array $criteria): array
+    {
+        return array_values(array_filter($this->logs, function (AuditLog $auditLog) use ($criteria): bool {
+            if (isset($criteria['entity_type']) && $auditLog->getEntityType() !== strtolower((string) $criteria['entity_type'])) {
+                return false;
+            }
+            if (isset($criteria['entity_id']) && (string) $auditLog->getEntityId() !== (string) $criteria['entity_id']) {
                 return false;
             }
             if (isset($criteria['event_name']) && $auditLog->getEventName() !== $criteria['event_name']) {
@@ -82,8 +102,6 @@ class MemoryAuditStorage implements AuditRepositoryInterface
             }
 
             return true;
-        });
-
-        return array_slice(array_values($filtered), $offset, $limit);
+        }));
     }
 }

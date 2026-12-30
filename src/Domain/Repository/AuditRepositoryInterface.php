@@ -32,4 +32,9 @@ interface AuditRepositoryInterface
      * @return array<int, AuditLog>
      */
     public function search(array $criteria = [], int $limit = 50, int $offset = 0): array;
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     */
+    public function count(array $criteria = []): int;
 }
