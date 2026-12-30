@@ -85,4 +85,12 @@ class AuditService
     {
         return $this->auditRepository->search($criteria, $limit, $offset);
     }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     */
+    public function count(array $criteria = []): int
+    {
+        return $this->auditRepository->count($criteria);
+    }
 }
